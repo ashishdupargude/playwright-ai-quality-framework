@@ -1,9 +1,10 @@
+
 import { test, expect } from '@playwright/test';
 import { CartPage } from '../page/CartPage';
 
 test.describe('Shopping cart', () => {
   test.beforeEach(async ({ page }) => {
-    // the cart is saved to the account, so start every test with an empty one
+    // Start every test with an empty cart
     await new CartPage(page).clearCart();
   });
 
@@ -11,13 +12,16 @@ test.describe('Shopping cart', () => {
     const cart = new CartPage(page);
 
     await page.goto('/141-inch-laptop');
-    await page.getByRole('button', { name: 'Add to cart' }).click();
+
+    // Use the unique product-specific locator
+    await page.locator('#add-to-cart-button-31').click();
 
     await expect(page.locator('#bar-notification')).toContainText(
       'The product has been added to your shopping cart'
     );
 
     await cart.goto();
+
     await expect(cart.cartItems).toHaveCount(1);
     await expect(cart.itemByName('14.1-inch Laptop')).toBeVisible();
   });
