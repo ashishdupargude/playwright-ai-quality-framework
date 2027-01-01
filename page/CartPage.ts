@@ -1,4 +1,5 @@
-import { Page, Locator } from '@playwright/test';
+
+import { Page, Locator, expect } from '@playwright/test';
 
 export class CartPage {
   readonly cartItems: Locator;
@@ -8,10 +9,12 @@ export class CartPage {
   constructor(private page: Page) {
     this.cartItems = page.locator('.cart-item-row');
     this.removeCheckboxes = page.locator('input[name="removefromcart"]');
-    this.updateCartButton = page.getByRole('button', { name: 'Update shopping cart' });
+    this.updateCartButton = page.getByRole('button', {
+      name: 'Update shopping cart'
+    });
   }
 
-  async goto() {
+  async goto(): Promise<void> {
     await this.page.goto('/cart');
   }
 
@@ -19,13 +22,26 @@ export class CartPage {
     return this.cartItems.filter({ hasText: name });
   }
 
-  async clearCart() {
-    await this.goto();
-    const count = await this.removeCheckboxes.count();
-    if (count === 0) return;
-    for (let i = 0; i < count; i++) {
-      await this.removeCheckboxes.nth(i).check();
-    }
+  async removeItem(name: string): Promise<void> {
+    const item = this.itemByName(name);
+
+    await item.locator('input[name="removefromcart"]').check();
     await this.updateCartButton.click();
+
+    await expect(item).toHaveCount(0);
+  }
+
+  async clearCart(): Promise<void> {
+    await this.goto();
+
+    const count = await this.removeCheckboxes.count();
+
+    if (count === 0) return;
+
+    await this.removeCheckboxes.check();
+    await this.updateCartButton.click();
+
+    await expect(this.cartItems).toHaveCount(0);
   }
 }
+
